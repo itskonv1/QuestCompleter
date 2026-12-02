@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <b>A background automation plugin for Equicord and Vencord that automatically accepts new quests and completes supported tasks without needing to run games or wait out video timers.</b>
+  <b>A background automation plugin for Equicord and Vencord that accepts new quests and completes eligible tasks in parallel with desynchronized timing and native telemetry guards.</b>
 </p>
 
 ---
@@ -23,63 +23,49 @@
 
 ```mermaid
 flowchart LR
-    A[Quests Detected] --> B{Auto-Enroll?}
-    B -- Yes --> C[Enroll in Quest]
-    B -- No --> D[Awaiting User Action]
-    C --> E{Supported Task?}
-    E -- Watch Video --> F[Fast-Forward Playback]
-    E -- Play / Stream --> G[Background Heartbeats]
-    E -- Activity Achievement --> H[Native IPC Proxy]
-    E -- Other / Unsupported --> I[Ready for Manual Play]
-    F --> J[Completion Confirmed]
-    G --> J
-    H --> J
-    J --> K[Claim Reward in Discord UI]
+    A[Quests Detected / Auto-Fetch] --> B{Suspension & Stack Guard OK?}
+    B -- Yes --> C[Jittered Native Enrollment]
+    B -- No --> D[Safe Stand-Down]
+    C --> E[Smart Task Router]
+    E -- Watch Video --> F[1.0x Float Playback + Jitter]
+    E -- Activity Achievement --> G[Hardened Native Proxy + OAuth Cleanup]
+    E -- Play Activity / Console / Desktop --> H[Desynchronized Heartbeats]
+    F --> I[Completion Confirmed]
+    G --> I
+    H --> I
+    I --> J[Manual Claim in Discord UI]
 ```
 
 ---
 
-## Features
+## Key Capabilities
 
-| Feature | Description | State |
-| :--- | :--- | :---: |
-| **Auto-Enroll** | Automatically accepts and enrolls in all available quests as soon as they drop | Active |
-| **Background Runner** | Simulates gameplay and streaming heartbeats without launching any game executable | Active |
-| **Instant Video Progression** | Skips playback wait times using elapsed enrollment duration | Active |
-| **IPC Bridge** | Solves Discord activity achievement quests by safely bypassing renderer CSP limitations | Active |
-| **Mobile Video Mode** | Dynamically adapts mobile-only video quests to be watchable and completable on desktop | Active |
-| **Toast Notifications** | Delivers clear alerts when quests are enrolled or finished | Active |
-| **Native Claiming** | Leaves reward redemption to Discord's official interface to prevent claim conflicts | Active |
+| Feature | Description |
+| :--- | :--- |
+| **Parallel Desynchronized Runners** | Accepts and runs all eligible quests simultaneously with independent phase offsets and randomized intervals |
+| **V8 Stack Frame Sanitizer** | Preserves genuine Discord asset frames in `stack_trace` while stripping modded client frames, backed by a hard runtime readiness check |
+| **Smart Platform Routing** | Prioritizes Video, Activity, and Console tasks over binary-fingerprinted `PLAY_ON_DESKTOP_V2` tasks |
+| **Authentic Grid Enrollment** | Computes exact `QUEST_HOME_DESKTOP` row and column indices and honors `429` `retry_after` and suspension states |
+| **Natural Video Telemetry** | Reports high-precision floating-point playback timestamps at randomized 6.2s to 8.6s intervals |
+| **Hardened Activity Bridge** | Validates IPC sender origin, extracts proxy tickets properly, randomizes `instance_id`, and revokes temporary OAuth2 grants after completion |
+| **Equicord & Vencord Support** | Uses standalone lazy store/action resolution (`QuestStore`) compatible with latest Discord builds on both Equicord and Vencord |
 
 ---
 
 ## Supported Quest Types
 
-| Quest Task Type | Execution Strategy | Auto-Enroll | Auto-Complete |
-| :--- | :--- | :---: | :---: |
-| `WATCH_VIDEO` | Accelerated playback timestamps | Yes | Yes |
-| `WATCH_VIDEO_ON_MOBILE` | Desktop task injection | Yes | Yes |
-| `PLAY_ON_DESKTOP` | Periodic heartbeat dispatches | Yes | Yes |
-| `PLAY_ON_DESKTOP_V2` | Periodic heartbeat dispatches | Yes | Yes |
-| `PLAY_ON_XBOX` | Console heartbeat emulation | Yes | Yes |
-| `PLAY_ON_PLAYSTATION` | Console heartbeat emulation | Yes | Yes |
-| `PLAY_ACTIVITY` | Activity session heartbeats | Yes | Yes |
-| `STREAM_ON_DESKTOP` | Stream key channel simulation | Yes | Yes |
-| `ACHIEVEMENT_IN_ACTIVITY` | OAuth proxy ticket bridge | Yes | Yes |
-| `ACHIEVEMENT_IN_GAME` | Game-side trigger requirements | Yes | Manual |
-
----
-
-## Prerequisites
-
-QuestCompleter runs as a user plugin inside an **Equicord** or **Vencord** source build.
-
-| Tool | Recommended Version | Purpose |
-| :--- | :--- | :--- |
-| **Git** | Latest | Cloning mod and plugin repositories |
-| **Node.js** | v20.x or v22.x LTS | JavaScript runtime and compiler environment |
-| **pnpm** | v9+ or v12+ | Dependency management and build scripts |
-| **Equicord / Vencord** | Latest `main` / `dev` branch | Target client mod compiled from source |
+| Quest Task Type | Execution Strategy | Default Mode |
+| :--- | :--- | :---: |
+| `WATCH_VIDEO` | Natural `1.0x` floating-point timestamps with randomized intervals | Auto |
+| `ACHIEVEMENT_IN_ACTIVITY` | Hardened IPC proxy bridge with automatic OAuth2 grant cleanup | Auto (Desktop) |
+| `PLAY_ACTIVITY` | Desynchronized Activity heartbeats | Auto (Desktop) |
+| `PLAY_ON_PLAYSTATION` | Console heartbeat routing (prioritized when PSN is linked) | Auto (Desktop) |
+| `PLAY_ON_XBOX` | Console heartbeat routing (prioritized when Xbox is linked) | Auto (Desktop) |
+| `PLAY_ON_DESKTOP` | Periodic game heartbeats with automatic yield when real game launches | Auto (Desktop) |
+| `WATCH_VIDEO_ON_MOBILE` | Optional desktop video task injection | Opt-in |
+| `PLAY_ON_DESKTOP_V2` | Optional fallback when no console or activity alternative exists | Opt-in |
+| `STREAM_ON_DESKTOP` | Uses real active Go Live stream key when streaming in voice | Active Stream Only |
+| `ACHIEVEMENT_IN_GAME` | Requires game-server SDK event | Manual |
 
 ---
 
@@ -87,15 +73,11 @@ QuestCompleter runs as a user plugin inside an **Equicord** or **Vencord** sourc
 
 ### 1. Clone into `src/userplugins`
 
-Navigate to your local Equicord or Vencord source directory and clone the repository:
-
 ```bash
 git clone https://github.com/itskonv1/QuestCompleter.git src/userplugins/QuestCompleter
 ```
 
 ### 2. Build and Inject
-
-Run your project build and injection commands from the root of your Equicord or Vencord directory:
 
 ```bash
 pnpm install
@@ -103,25 +85,29 @@ pnpm build
 pnpm inject
 ```
 
-### 3. Enable the Plugin
+### 3. Enable and Restart Discord
 
-1. Completely close Discord (from your system tray or task manager) and launch it again.
-2. Open **User Settings** (`Ctrl + ,`).
-3. Under the **Plugins** section, search for **QuestCompleter** and toggle it on.
+1. Fully quit Discord from the system tray and relaunch it.
+2. Open **User Settings** -> **Plugins**, search for **QuestCompleter**, and enable it.
+3. Restart Discord once so the `stack_trace` protection patches initialize at startup.
 
 ---
 
 ## Configuration
 
-You can customize plugin behavior under **User Settings** -> **Plugins** -> **QuestCompleter**:
-
-| Setting | Type | Default | Description |
-| :--- | :---: | :---: | :--- |
-| `autoStart` | `BOOLEAN` | `true` | Automatically accepts and enrolls all unenrolled quests upon detection |
-| `showNotifications` | `BOOLEAN` | `true` | Shows toast notifications when quests are enrolled or finished |
-| `completeVideoQuestsQuicker` | `BOOLEAN` | `true` | Uses elapsed time since enrollment to fast-forward video quest requirements |
-| `makeMobileVideoQuestsDesktopCompatible` | `BOOLEAN` | `true` | Adapts mobile-exclusive video quests so they can be processed on desktop |
-| `debugMode` | `BOOLEAN` | `false` | Prints verbose logging and network responses to the DevTools console |
+| Setting | Default | Description |
+| :--- | :---: | :--- |
+| `autoStart` | `true` | Automatically accept and enroll in available quests. |
+| `autoComplete` | `true` | Automatically complete enrolled quests in the background. |
+| `parallelExecution` | `true` | Complete all active quests simultaneously with desynchronized timing. |
+| `autoFetchQuests` | `true` | Periodically check for newly released quests in the background. |
+| `showNotifications` | `true` | Show toast notifications when quests are enrolled or completed. |
+| `showProgressBar` | `true` | Display live background progress on Discord quest bars and embeds. |
+| `preventVideoPause` | `true` | Keep quest videos playing when the Discord window loses focus. |
+| `completeVideoQuestsQuicker` | `false` | Fast forward video quests using elapsed enrollment time instead of natural playback. |
+| `makeMobileVideoQuestsDesktopCompatible` | `false` | Allow mobile video quests to be completed from desktop. |
+| `allowDesktopV2Fallback` | `false` | Allow Play on Desktop V2 heartbeats when no console or activity alternative exists. |
+| `debugMode` | `false` | Log detailed quest runner diagnostics to the console. |
 
 ---
 

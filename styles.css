@@ -4,75 +4,94 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-.qcp-quest-item-restyle > div {
-    background-color: var(--qcp-color) !important; /* Overrides Discord's dynamic quest tile background color */
+.vc-quest-completer-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 8px;
+    background-color: var(--background-secondary);
+    border: 1px solid var(--background-modifier-accent);
+    color: var(--text-normal);
 }
 
-.qcp-quest-item-restyle > :nth-child(2) button > div,
-.qcp-quest-item-restyle > :nth-child(2) button > div > div > span {
-    color: var(--qcp-quest-name);
+.vc-quest-completer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
-.qcp-quest-item-restyle > :nth-child(2) button > div > div > svg path {
-    fill: var(--qcp-quest-name);
+.vc-quest-completer-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
-.qcp-quest-item-restyle > div > div[class*="rewardDescriptionContainer"] {
-    overflow: visible;
+.vc-quest-completer-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background-color: var(--background-tertiary);
+    color: var(--text-normal);
 }
 
-.qcp-quest-item-restyle > div > div[class*="rewardDescriptionContainer"] > div[class*="textContainer"] > [class*="eyebrow"] {
-    color: var(--qcp-quest-name) !important; /* Overrides Discord's default card eyebrow label color */
+.vc-quest-completer-pill-ok {
+    color: var(--status-positive);
 }
 
-.qcp-quest-item-restyle > div > div[class*="rewardDescriptionContainer"] > div[class*="textContainer"] > div[class*="text-md"],
-.qcp-quest-item-restyle > div > div[class*="rewardDescriptionContainer"] > div[class*="textContainer"] > div[class*="text-md"] > span {
-    color: var(--qcp-reward-title) !important; /* Overrides Discord's default reward card title color */
+.vc-quest-completer-pill-warn {
+    color: var(--status-danger);
 }
 
-.qcp-quest-item-restyle > div > div[class*="rewardDescriptionContainer"] > div[class*="textContainer"] > div[class*="text-sm"] {
-    color: var(--qcp-reward-description) !important; /* Overrides Discord's default reward card description text color */
+.vc-quest-completer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.qcp-quest-item-restyle [class*="placeholderElement"] {
-    background-color: transparent;
+.vc-quest-completer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.qcp-quest-item-restyle > div[class*="container"] > div[class*="positionContentOverBackground"] > div[class*="contents"] > div[class*="bottomRow"] > div[class*="text-sm"] {
-    color: var(--qcp-reward-description) !important; /* Overrides Discord's default card bottom text color */
+.vc-quest-completer-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: var(--background-primary);
 }
 
-.qcp-quest-item-contrast-logo > div[class*="container"] > div[class*="positionContentOverBackground"] > div[class*="contents"] > div[class*="partnerBranding"] > img {
-    filter: drop-shadow(0 0 10px rgb(0 0 0 / 80%));
+.vc-quest-completer-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 500;
 }
 
-.qcp-quest-item-default-gradient > :nth-child(1) [class*="overlay"] {
-    background: linear-gradient(to top,
-            var(--qcp-color) 0,
-            hsl(from var(--qcp-color) h s l / 95%) 20.31%,
-            hsl(from var(--qcp-color) h s l / 0%) 100%);
+.vc-quest-completer-meta {
+    font-size: 12px;
+    color: var(--text-muted);
 }
 
-.qcp-quest-item-restyle > :nth-child(2) [class*="textOverflowBlur"] {
-    background: linear-gradient(transparent 50%, var(--qcp-color) 100%);
-    filter: brightness(0.9);
+.vc-quest-completer-bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--background-tertiary);
+    overflow: hidden;
 }
 
-.qcp-quest-item-restyle > :nth-child(2) > div button {
-    background-color: var(--qcp-button-normal) !important; /* Overrides Discord's default button primary theme color */
-}
-
-.qcp-quest-item-restyle > :nth-child(2) > div button:not([disabled]):hover {
-    background-color: var(--qcp-button-hover) !important; /* Overrides Discord's default button hover state color */
-    transition: background-color 0.2s ease-in-out;
-}
-
-.qcp-quest-item-restyle > :nth-child(1) [class*="container"] {
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-}
-
-.qcp-quest-item-restyle > :nth-child(2) [class*="container"] {
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
+.vc-quest-completer-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background-color: var(--brand-500);
+    transition: width 0.3s ease;
 }
