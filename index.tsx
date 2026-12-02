@@ -17,7 +17,7 @@ import { React, useEffect, useReducer } from "@webpack/common";
 import type { JSX } from "react";
 
 import {
-    bumpAccountGeneration,
+    clearManualStops,
     createEnrollmentSessionGuard,
     fetchAndDispatchQuests,
     getAllActiveRunners,
@@ -25,9 +25,11 @@ import {
     getQuestEmbedProgressOverride,
     getQuestPanelProgressOverride,
     getStackPatchHealth,
+    handleSettingChange,
     markHeartbeatStackPatch,
     markVideoStackPatch,
     notifyIfNewlyCompleted,
+    resetAccountSessionState,
     startAutoFetchLoop,
     stopAllQuestActivity,
     stopQuestRunner,
@@ -38,10 +40,10 @@ import {
 import {
     formatDurationClock,
     getQuestAccessSuspensionDate,
-    type Quest,
     sanitizeStackTrace,
 } from "./helpers";
-import { settings } from "./settings";
+import { setSettingChangeListener, settings } from "./settings";
+import type { Quest } from "./types";
 
 const cl = classNameFactory("vc-quest-completer-");
 
@@ -131,6 +133,7 @@ function QuestStatusPanelInner(): JSX.Element {
                         size="small"
                         variant="secondary"
                         onClick={() => {
+                            clearManualStops();
                             void fetchAndDispatchQuests?.();
                             scheduleSync(250);
                         }}
@@ -228,10 +231,6 @@ export default definePlugin({
         return <EnrolledQuestButton quest={args.quest} size={args.size} />;
     },
 
-    shouldPatchQuestButtons(): boolean {
-        return !isPluginEnabled("Questify");
-    },
-
     patches: [
         {
             find: "NetworkActionNames.QUEST_VIDEO_PROGRESS,",
@@ -267,15 +266,6 @@ export default definePlugin({
                     replace: 'catch(error){if(typeof vcQcpSessionOk==="function"&&!vcQcpSessionOk())return{type:"cancelled"};$1,error',
                 },
             ],
-        },
-        {
-            find: "trackQuestVideoFocusChange:",
-            noWarn: true,
-            predicate: () => settings.plain.preventVideoPause,
-            replacement: {
-                match: /(?<=pauseOnLostVisibility:)!\i/,
-                replace: "false",
-            },
         },
         {
             find: ",{progressTextAnimation:",
@@ -354,13 +344,13 @@ export default definePlugin({
             scheduleSync(1200);
         },
         LOGIN_SUCCESS() {
-            bumpAccountGeneration();
+            resetAccountSessionState();
             stopAllQuestActivity(false);
             startAutoFetchLoop();
             scheduleSync(1500);
         },
         LOGOUT() {
-            bumpAccountGeneration();
+            resetAccountSessionState();
             clearTimeout(syncDebounceTimer);
             syncDebounceTimer = undefined;
             stopAllQuestActivity(true);
@@ -369,6 +359,7 @@ export default definePlugin({
 
     start() {
         pluginStarted = true;
+        setSettingChangeListener(handleSettingChange);
         void onceReady.then(() => {
             if (!pluginStarted) {
                 return;
@@ -381,6 +372,7 @@ export default definePlugin({
 
     stop() {
         pluginStarted = false;
+        setSettingChangeListener(null);
         clearTimeout(syncDebounceTimer);
         syncDebounceTimer = undefined;
         stopAllQuestActivity(true);
