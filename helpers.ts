@@ -4,155 +4,24 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { Logger } from "@utils/Logger";
 import { findStoreLazy } from "@webpack";
 
 import { settings } from "./settings";
+import {
+    type ApplicationStreamingStoreLike,
+    type ConnectedAccountsStoreLike,
+    type Quest,
+    type QuestStoreLike,
+    type QuestTargetBounds,
+    type QuestTask,
+    QuestTaskJoinOperator,
+    QuestTaskType,
+    type QuestTaskTypeValue,
+    type SelectedQuestTask,
+} from "./types";
 
-export const QuestTaskType = {
-    STREAM_ON_DESKTOP: "STREAM_ON_DESKTOP",
-    PLAY_ON_DESKTOP: "PLAY_ON_DESKTOP",
-    PLAY_ON_XBOX: "PLAY_ON_XBOX",
-    PLAY_ON_PLAYSTATION: "PLAY_ON_PLAYSTATION",
-    PLAY_ON_DESKTOP_V2: "PLAY_ON_DESKTOP_V2",
-    WATCH_VIDEO: "WATCH_VIDEO",
-    WATCH_VIDEO_ON_MOBILE: "WATCH_VIDEO_ON_MOBILE",
-    PLAY_ACTIVITY: "PLAY_ACTIVITY",
-    ACHIEVEMENT_IN_GAME: "ACHIEVEMENT_IN_GAME",
-    ACHIEVEMENT_IN_ACTIVITY: "ACHIEVEMENT_IN_ACTIVITY",
-} as const;
-
-export type QuestTaskTypeValue = typeof QuestTaskType[keyof typeof QuestTaskType];
-
-export const QuestTargetedContent = {
-    QUEST_BAR: 1,
-    QUESTS_EMBED: 3,
-    QUEST_BAR_V2: 10,
-    QUEST_HOME_DESKTOP: 11,
-} as const;
-
-export type QuestTargetedContentValue = number;
-
-export const QuestTaskJoinOperator = {
-    AND: "and",
-    OR: "or",
-} as const;
-
-export interface QuestTaskApplication {
-    id: string;
-}
-
-export interface QuestTask {
-    type: QuestTaskTypeValue;
-    target: number;
-    applications?: QuestTaskApplication[];
-    eventName?: string;
-    assets?: Record<string, unknown>;
-    messages?: Record<string, unknown>;
-}
-
-export interface QuestTaskConfig {
-    tasks: Partial<Record<QuestTaskTypeValue, QuestTask>>;
-    joinOperator?: string;
-}
-
-export interface QuestRewardItem {
-    type?: number;
-    orbQuantity?: number;
-    messages?: {
-        name?: string;
-        nameWithArticle?: string;
-    };
-}
-
-export interface QuestConfig {
-    id: string;
-    startsAt: string;
-    expiresAt: string;
-    application?: {
-        id: string;
-        name?: string;
-    };
-    messages: {
-        questName: string;
-        gameTitle?: string;
-        gamePublisher?: string;
-    };
-    taskConfig?: QuestTaskConfig;
-    taskConfigV2?: QuestTaskConfig;
-    rewardsConfig?: {
-        rewards?: QuestRewardItem[];
-        rewardsExpireAt?: string;
-    };
-}
-
-export interface QuestTaskProgress {
-    eventName?: string;
-    value: number;
-    updatedAt?: string;
-    completedAt?: string | null;
-    heartbeat?: {
-        lastBeatAt?: string | null;
-        expiresAt?: string | null;
-    } | null;
-}
-
-export interface QuestUserStatus {
-    userId?: string;
-    questId: string;
-    enrolledAt: string | null;
-    completedAt: string | null;
-    claimedAt: string | null;
-    progress?: Record<string, QuestTaskProgress | undefined>;
-}
-
-export interface Quest {
-    id: string;
-    preview?: boolean;
-    config: QuestConfig;
-    userStatus: QuestUserStatus | null;
-}
-
-export interface QuestStoreLike {
-    quests: Map<string, Quest>;
-    isQuestAccessSuspended?: boolean;
-    questAccessSuspendedUntil?: Date | string | null;
-    questEnrollmentBlockedUntil?: Date | string | null;
-    getQuest(questId: string): Quest | undefined;
-    isEnrolling?(questId: string): boolean;
-}
-
-interface ConnectedAccount {
-    type: string;
-    revoked?: boolean;
-}
-
-interface ConnectedAccountsStoreLike {
-    getAccounts?(): ConnectedAccount[];
-}
-
-interface ActiveStream {
-    streamType: string;
-    guildId?: string | null;
-    channelId: string;
-    ownerId: string;
-}
-
-interface ApplicationStreamingStoreLike {
-    getCurrentUserActiveStream?(): ActiveStream | null;
-}
-
-export interface QuestTargetBounds {
-    raw: number;
-    adjusted: number;
-}
-
-export type QuestRunnerKind = "watch" | "play" | "achievement";
-
-export interface SelectedQuestTask {
-    task: QuestTask;
-    kind: QuestRunnerKind;
-    streamKey?: string;
-}
+export const logger = new Logger("QuestCompleter");
 
 export const QuestStore = findStoreLazy("QuestStore") as QuestStoreLike;
 const ConnectedAccountsStore = findStoreLazy("ConnectedAccountsStore") as ConnectedAccountsStoreLike;
@@ -211,6 +80,27 @@ export function randomBetween(min: number, max: number): number {
 
 export function randomIntBetween(min: number, max: number): number {
     return Math.floor(min + Math.random() * (max - min + 1));
+}
+
+export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+        return Promise.reject(new Error("Aborted"));
+    }
+
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            signal?.removeEventListener("abort", onAbort);
+            resolve();
+        }, ms);
+
+        function onAbort() {
+            clearTimeout(timer);
+            signal?.removeEventListener("abort", onAbort);
+            reject(new Error("Aborted"));
+        }
+
+        signal?.addEventListener("abort", onAbort, { once: true });
+    });
 }
 
 export function normalizeQuestName(quest: Quest): string {
@@ -470,4 +360,9 @@ export function getQuestAccessSuspensionDate(): Date | null {
     }
 
     return null;
+}
+
+export function getQuestExpiryTimestamp(quest: Quest): number {
+    const ts = new Date(quest.config.expiresAt).getTime();
+    return Number.isFinite(ts) ? ts : Number.MAX_SAFE_INTEGER;
 }
